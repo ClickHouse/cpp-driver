@@ -25,6 +25,10 @@
 #define CASS_INT32_MAX 2147483647
 #define CASS_INT32_MIN (-CASS_INT32_MAX - 1)
 
+// Limits for values that the server controls in a result's metadata.
+#define CASS_MAX_DATA_TYPE_DEPTH 64
+#define CASS_MAX_RESULT_COLUMNS 65536
+
 #define CQL_OPCODE_ERROR 0x00
 #define CQL_OPCODE_STARTUP 0x01
 #define CQL_OPCODE_READY 0x02

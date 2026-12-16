@@ -138,6 +138,10 @@ ssize_t ResponseMessage::decode(const char* input, size_t size) {
       opcode_ = *(buffer++);
 
       decode_int32(buffer, length_);
+      if (length_ < 0) {
+        LOG_ERROR("Invalid frame body length %d", static_cast<int>(length_));
+        return -1;
+      }
 
       is_header_received_ = true;
 

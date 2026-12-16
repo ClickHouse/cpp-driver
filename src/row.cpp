@@ -73,6 +73,8 @@ bool decode_next_row(Decoder& decoder, OutputValueVec& output) {
 }}} // namespace datastax::internal::core
 
 const Value* Row::get_by_name(const StringRef& name) const {
+  // A malformed result can have rows but no metadata.
+  if (result_->no_metadata()) return NULL;
   IndexVec indices;
   if (result_->metadata()->get_indices(name, &indices) == 0) {
     return NULL;

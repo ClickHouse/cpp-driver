@@ -103,9 +103,26 @@ class DataTypeDecoder {
 public:
   DataTypeDecoder(Decoder& decoder, SimpleDataTypeCache& cache)
       : decoder_(decoder)
-      , cache_(cache) {}
+      , cache_(cache)
+      , depth_(0)
+      , is_too_deep_(false) {}
 
+  bool is_too_deep() const { return is_too_deep_; }
+
+  // The server controls the nesting of the types, so the recursion has a limit.
   DataType::ConstPtr decode() {
+    if (is_too_deep_ || depth_ >= CASS_MAX_DATA_TYPE_DEPTH) {
+      is_too_deep_ = true;
+      return DataType::NIL;
+    }
+    ++depth_;
+    DataType::ConstPtr type = decode_type();
+    --depth_;
+    return type;
+  }
+
+private:
+  DataType::ConstPtr decode_type() {
     decoder_.set_type("data type");
     uint16_t value_type;
     if (!decoder_.decode_uint16(value_type)) return DataType::NIL;
@@ -130,7 +147,6 @@ public:
     }
   }
 
-private:
   DataType::ConstPtr decode_custom() {
     StringRef class_name;
     if (!decoder_.decode_string(&class_name)) return DataType::NIL;
@@ -185,6 +201,8 @@ private:
 private:
   Decoder& decoder_;
   SimpleDataTypeCache& cache_;
+  size_t depth_;
+  bool is_too_deep_;
 };
 
 void ResultResponse::set_metadata(const ResultMetadata::Ptr& metadata) {
@@ -236,6 +254,10 @@ bool ResultResponse::decode_metadata(Decoder& decoder, ResultMetadata::Ptr* meta
 
   int32_t column_count = 0;
   CHECK_RESULT(decoder.decode_int32(column_count));
+  if (column_count < 0 || column_count > CASS_MAX_RESULT_COLUMNS) {
+    LOG_ERROR("Invalid column count %d in result metadata", static_cast<int>(column_count));
+    return false;
+  }
 
   if (flags & CASS_RESULT_FLAG_METADATA_CHANGED) {
     if (decoder.protocol_version().supports_result_metadata_id()) {
@@ -291,6 +313,10 @@ bool ResultResponse::decode_metadata(Decoder& decoder, ResultMetadata::Ptr* meta
       DataTypeDecoder type_decoder(decoder, cache);
       def.data_type = DataType::ConstPtr(type_decoder.decode());
       if (def.data_type == DataType::NIL) return false;
+      if (type_decoder.is_too_deep()) {
+        LOG_ERROR("Too deep nesting of data types in result metadata");
+        return false;
+      }
 
       (*metadata)->add(def);
     }
