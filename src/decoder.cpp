@@ -143,6 +143,10 @@ Value Decoder::decode_value(const DataType::ConstPtr& data_type) {
   if (!decode_int32(size)) return Value();
 
   if (size >= 0) {
+    if (static_cast<size_t>(size) > remaining_) {
+      notify_error("value", size);
+      return Value();
+    }
     Decoder decoder(input_, size, protocol_version_);
     input_ += size;
     remaining_ -= size;
@@ -162,6 +166,10 @@ bool Decoder::update_value(Value& value) {
   int32_t size = 0;
   if (decode_int32(size)) {
     if (size >= 0) {
+      if (static_cast<size_t>(size) > remaining_) {
+        notify_error("value", size);
+        return false;
+      }
       Decoder decoder(input_, size, protocol_version_);
       input_ += size;
       remaining_ -= size;
