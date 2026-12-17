@@ -29,6 +29,9 @@
 #define CASS_MAX_DATA_TYPE_DEPTH 64
 #define CASS_MAX_RESULT_COLUMNS 65536
 
+// The protocol limits a frame body to 256 MB.
+#define CASS_MAX_FRAME_BODY_LENGTH (256 * 1024 * 1024)
+
 #define CQL_OPCODE_ERROR 0x00
 #define CQL_OPCODE_STARTUP 0x01
 #define CQL_OPCODE_READY 0x02
